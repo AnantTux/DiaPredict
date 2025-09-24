@@ -3,67 +3,347 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Diabetes Prediction</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <title>MediSense - Diabetes Prediction</title>
+    
+    <!-- Tailwind CSS for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter for clean typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom styles to complement Tailwind */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0a192f; /* A deep navy blue for the background */
+            color: #ccd6f6; /* A light, soft color for text */
+        }
+
+        /* Custom gradient for the header and button */
+        .brand-gradient-text {
+            background: linear-gradient(to right, #64ffda, #00c6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Styling for form elements */
+        .form-input, .form-select {
+            background-color: #112240; /* Slightly lighter navy for inputs */
+            border: 1px solid #233554;
+            color: #ccd6f6;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: #64ffda; /* Mint green accent on focus */
+            box-shadow: 0 0 0 2px rgba(100, 255, 218, 0.3);
+        }
+
+        /* Custom button style */
+        .predict-btn {
+            background: linear-gradient(to right, #64ffda, #00c6ff);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(100, 255, 218, 0.4);
+        }
+        
+        /* Styles for the result cards */
+        .result-card {
+            background-color: #112240;
+            border-left: 4px solid;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            opacity: 0; /* Start hidden for animation */
+        }
+        
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .result-card.diabetic {
+            border-color: #ff79c6; /* Pink/Red for diabetic indication */
+        }
+
+        .result-card.not-diabetic {
+            border-color: #50fa7b; /* Green for not diabetic indication */
+        }
+        
+        /* Animation for result cards appearing */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+        
+        /* Simple loading spinner */
+        .loader {
+            border: 4px solid #233554;
+            border-top: 4px solid #64ffda;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Canvas for particle background */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+        }
+    </style>
 </head>
-<body>
-    <h1 class="title">Diabetes Prediction System</h1>
-    <form id="prediction-form" class="form-container" action="/predict" method="post">
-        <label>Age (years):</label>
-        <input type="number" name="age" placeholder="E.g., 45" required><br>
+<body class="antialiased">
+    
+    <canvas id="particle-canvas"></canvas>
 
-        <label>Smoking History:</label>
-        <select name="smoking_history" required>
-            <option value="0">Never</option>
-            <option value="1">No Info</option>
-            <option value="2">Former Smoker</option>
-            <option value="3">Current Smoker</option>
-        </select><br>
+    <div class="container mx-auto px-4 py-8 md:py-16 relative z-10">
+        
+        <!-- Header Section -->
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold brand-gradient-text mb-2">
+                MediSense
+            </h1>
+            <p class="text-lg text-gray-400">
+                Diabetes Risk Assessment
+            </p>
+        </header>
 
-        <label>Hypertension:</label>
-        <select name="hypertension" required>
-            <option value="0">No</option>
-            <option value="1">Yes</option>
-        </select><br>
+        <main class="max-w-4xl mx-auto">
+            <!-- Form Section -->
+            <div class="bg-[#112240]/50 backdrop-blur-sm border border-gray-700/50 p-6 md:p-8 rounded-lg shadow-2xl mb-12">
+                <form id="prediction-form">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        
+                        <!-- Input fields -->
+                        <div>
+                            <label for="age" class="block text-sm font-medium mb-2">Age</label>
+                            <input type="number" id="age" name="age" class="form-input w-full rounded-md" placeholder="e.g., 55" required>
+                        </div>
 
-        <label>Heart Disease:</label>
-        <select name="heart_disease" required>
-            <option value="0">No</option>
-            <option value="1">Yes</option>
-        </select><br>
+                        <div>
+                            <label for="smoking_history" class="block text-sm font-medium mb-2">Smoking History</label>
+                            <select id="smoking_history" name="smoking_history" class="form-select w-full rounded-md" required>
+                                <option value="0">Never</option>
+                                <option value="1">No Info</option>
+                                <option value="2">Former</option>
+                                <option value="3">Current</option>
+                            </select>
+                        </div>
+                        
+                        <div class="md:col-span-2 grid grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Hypertension</label>
+                                <div class="flex items-center space-x-4">
+                                    <label><input type="radio" name="hypertension" value="1" class="mr-1 text-teal-300 focus:ring-teal-500"> Yes</label>
+                                    <label><input type="radio" name="hypertension" value="0" class="mr-1 text-teal-300 focus:ring-teal-500" checked> No</label>
+                                </div>
+                            </div>
 
-        <label>BMI (kg/m²):</label>
-        <input type="number" name="bmi" placeholder="E.g., 22.5" step="0.1" required><br>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Heart Disease</label>
+                                <div class="flex items-center space-x-4">
+                                    <label><input type="radio" name="heart_disease" value="1" class="mr-1 text-teal-300 focus:ring-teal-500"> Yes</label>
+                                    <label><input type="radio" name="heart_disease" value="0" class="mr-1 text-teal-300 focus:ring-teal-500" checked> No</label>
+                                </div>
+                            </div>
+                        </div>
 
-        <label>HbA1c Level (%):</label>
-        <input type="number" name="hba1c_level" placeholder="E.g., 5.4" step="0.1" required><br>
+                        <div>
+                            <label for="bmi" class="block text-sm font-medium mb-2">BMI (Body Mass Index)</label>
+                            <input type="number" step="0.1" id="bmi" name="bmi" class="form-input w-full rounded-md" placeholder="e.g., 27.3" required>
+                        </div>
 
-        <label>Glucose Level (mg/dL):</label>
-        <input type="number" name="glucose_level" placeholder="E.g., 90" step="0.1" required><br>
+                        <div>
+                            <label for="hba1c_level" class="block text-sm font-medium mb-2">HbA1c Level</label>
+                            <input type="number" step="0.1" id="hba1c_level" name="hba1c_level" class="form-input w-full rounded-md" placeholder="e.g., 6.2" required>
+                        </div>
 
-        <button type="submit">Predict</button>
-    </form>
-    <h2 class="prediction-title">Predictions:</h2>
-    <ul id="result"></ul>
+                        <div class="md:col-span-2">
+                            <label for="glucose_level" class="block text-sm font-medium mb-2">Glucose Level (mg/dL)</label>
+                            <input type="number" id="glucose_level" name="glucose_level" class="form-input w-full rounded-md" placeholder="e.g., 140" required>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="mt-8 text-center">
+                        <button type="submit" class="predict-btn text-gray-900 font-bold py-3 px-8 rounded-full text-lg w-full md:w-auto">
+                            Analyze Risk
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-section" class="hidden">
+                <h2 class="text-2xl font-bold text-center mb-6 brand-gradient-text">Prediction Results</h2>
+                <div id="loader" class="mx-auto my-8 loader hidden"></div>
+                <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Result cards will be injected here by JavaScript -->
+                </div>
+                <div id="error-message" class="text-center text-red-400 mt-4 hidden"></div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="text-center mt-16 text-gray-500 text-sm">
+            <p>&copy; 2025 MediSense Project. Built for IWP Course.</p>
+            <p>This is a predictive tool and not a substitute for professional medical advice.</p>
+        </footer>
+    </div>
 
     <script>
-        document.querySelector("#prediction-form").onsubmit = async function(event) {
-            event.preventDefault();
+        // --- JavaScript for Particle Background ---
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
 
-            let formData = new FormData(event.target);
+        let particlesArray;
 
-            let response = await fetch("/predict", { method: "POST", body: formData });
-            let data = await response.json();
-
-            let resultList = document.getElementById("result");
-            resultList.innerHTML = "";
-
-            for (let model in data) {
-                let listItem = document.createElement("li");
-                listItem.innerText = model + ": " + data[model];
-                resultList.appendChild(listItem);
+        // Particle class
+        class Particle {
+            constructor(x, y, directionX, directionY, size, color) {
+                this.x = x;
+                this.y = y;
+                this.directionX = directionX;
+                this.directionY = directionY;
+                this.size = size;
+                this.color = color;
             }
-        };
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+            update() {
+                if (this.x > canvas.width || this.x < 0) {
+                    this.directionX = -this.directionX;
+                }
+                if (this.y > canvas.height || this.y < 0) {
+                    this.directionY = -this.directionY;
+                }
+                this.x += this.directionX;
+                this.y += this.directionY;
+                this.draw();
+            }
+        }
+
+        // Create particle array
+        function init() {
+            particlesArray = [];
+            let numberOfParticles = (canvas.height * canvas.width) / 9000;
+            for (let i = 0; i < numberOfParticles; i++) {
+                let size = (Math.random() * 2) + 1;
+                let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
+                let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
+                let directionX = (Math.random() * 0.4) - 0.2;
+                let directionY = (Math.random() * 0.4) - 0.2;
+                let color = '#233554';
+                particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+            }
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.clearRect(0, 0, innerWidth, innerHeight);
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+            }
+        }
+        
+        // Resize event
+        window.addEventListener('resize', () => {
+            canvas.width = innerWidth;
+            canvas.height = innerHeight;
+            init();
+        });
+
+        init();
+        animate();
+
+        // --- JavaScript for Form Submission and Results ---
+        const form = document.getElementById('prediction-form');
+        const resultsSection = document.getElementById('results-section');
+        const loader = document.getElementById('loader');
+        const resultsGrid = document.getElementById('results-grid');
+        const errorMessage = document.getElementById('error-message');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault(); // Prevent default page reload
+
+            // Show results section and loader
+            resultsSection.classList.remove('hidden');
+            loader.classList.remove('hidden');
+            resultsGrid.innerHTML = ''; // Clear previous results
+            errorMessage.classList.add('hidden');
+
+            // Collect form data
+            const formData = new FormData(form);
+
+            try {
+                // Send data to the Flask backend
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'An unknown error occurred.');
+                }
+
+                const predictions = await response.json();
+
+                // Hide loader
+                loader.classList.add('hidden');
+                
+                // Display results
+                let delay = 0;
+                for (const modelName in predictions) {
+                    const result = predictions[modelName];
+                    const card = document.createElement('div');
+                    
+                    const isDiabetic = result.toLowerCase().includes('diabetic');
+                    card.className = `result-card p-4 rounded-lg shadow-lg ${isDiabetic ? 'diabetic' : 'not-diabetic'} fade-in-up`;
+                    card.style.animationDelay = `${delay}s`;
+
+                    card.innerHTML = `
+                        <h3 class="font-bold text-lg text-gray-300">${modelName}</h3>
+                        <p class="text-2xl font-semibold ${isDiabetic ? 'text-pink-400' : 'text-green-400'}">${result}</p>
+                    `;
+                    resultsGrid.appendChild(card);
+                    delay += 0.1;
+                }
+
+            } catch (error) {
+                // Handle errors
+                loader.classList.add('hidden');
+                errorMessage.textContent = `Error: ${error.message}`;
+                errorMessage.classList.remove('hidden');
+            }
+        });
     </script>
 </body>
 </html>

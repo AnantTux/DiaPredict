@@ -1,137 +1,152 @@
-# 🩺 Diabetes Prediction System
+# MediSense — Diabetes Risk Prediction (Flask)
 
-I created a **Flask-based web application** that predicts the **likelihood of diabetes** using a range of **machine learning models**, including **Decision Tree**, **KNN**, **Naive Bayes**, **Random Forest**, and **SVM**. Combining these models helps enhance the overall **accuracy and reliability** of the predictions. To make the application **accessible online**, I integrated **Ngrok**. This project was part of my presentation at **Exhibition One at VIT Bhopal**.
+MediSense is a Flask-based web application for assessing diabetes risk using multiple machine learning models. It provides a modern, responsive UI and a simple JSON API for programmatic access. Models are pre-trained and loaded dynamically from the `models/` directory.
 
-## 🚀 Features
-- ✅ Predicts diabetes risk using multiple ML models  
-- ✅ User-friendly **web interface** for entering health data  
-- ✅ **Preloaded models** for fast execution  
-- ✅ Stylish **dark-themed UI** inspired by modern web designs  
 
----
+## Features
+- Multiple ML models: Decision Tree, KNN, Naive Bayes, Random Forest, Logistic Regression, SVM
+- Dynamic model loading: only available `.sav` files are loaded at runtime
+- Modern UI: Tailwind-styled, dark theme with animated results and particle background
+- Fast, server-side predictions with input validation and clear errors
+- Web app form and JSON API endpoint
 
-## 🏗️ Installation & Setup
 
-### 📌 **1. Clone the Repository**
+## Project Structure
+```text
+DiaPredict-main/
+├─ app.py
+├─ models/
+│  ├─ diabetes_decision_tree_model.sav
+│  ├─ diabetes_knn_model.sav
+│  ├─ diabetes_naive_bayes_model.sav
+│  ├─ diabetes_rf_model.sav
+│  ├─ diabetes_logistic_regression_model.sav
+│  └─ diabetes_svm_model.sav
+├─ templates/
+│  └─ index.html
+├─ static/
+│  └─ styles.css
+├─ requirements.txt
+└─ README.md
+```
+
+
+## Requirements
+- Python 3.8+
+- See `requirements.txt`:
+  - flask, numpy, pandas, scikit-learn
+  - matplotlib, seaborn (for notebooks/experiments)
+  - pickle-mixin
+  - flask-ngrok (optional; for Colab/public tunneling)
+
+Install dependencies:
+```bash
+pip install -r requirements.txt
+```
+
+
+## Setup
+1) Clone repository
 ```bash
 git clone https://github.com/AnantTux/DiaPredict.git
 cd DiaPredict
 ```
 
-### 📌 **2. Install Dependencies**
-Ensure you have **Python 3.x** installed, then install the required libraries:
-```bash
-pip install flask numpy pickle scikit-learn
-```
+2) Place model files
+- Put the `.sav` files in `models/`. Files present will be loaded automatically at startup. Missing models are logged as warnings and skipped.
 
-### 📌 **3. Place Model Files**
-Ensure all **ML model files** (`.sav`) are inside the `models/` directory:
-```plaintext
-diabetes-prediction/
-│── models/
-│   ├── diabetes_decision_tree_model.sav
-│   ├── diabetes_knn_model.sav
-│   ├── diabetes_naive_bayes_model.sav
-│   ├── diabetes_rf_model.sav
-│   ├── diabetes_logistic_regression_model.sav
-│   ├── diabetes_svm_model.sav
-│── templates/
-│   ├── index.html
-│── static/
-│   ├── styles.css
-│── app.py
-│── requirements.txt
-│── README.md
-```
-
----
-
-## 🔥 Running the Flask App
-
-### 📌 **1. Start the Flask Server**
-Run the following command:
+3) Run the app
 ```bash
 python app.py
 ```
-The click on the link in terminal for opening the local Server
-```
-http://{ip}/
-```
+- Open the printed URL (e.g., `http://127.0.0.1:5000/`).
 
-### 📌 **2. Optionally Expose via Ngrok**
-If you want to make your app accessible **publicly**, install and run Ngrok:
+Optional: expose publicly via ngrok
 ```bash
 ngrok http 5000
 ```
-Use the generated **public URL** to access the app from anywhere!
+Use the generated public URL to access the app remotely.
 
----
 
-## ✨ Usage Guide
+## Usage (Web)
+1) Open the app in your browser.
+2) Enter the following inputs:
+   - Age
+   - Smoking History (Never, No Info, Former, Current)
+   - Hypertension (Yes/No)
+   - Heart Disease (Yes/No)
+   - BMI
+   - HbA1c Level
+   - Glucose Level (mg/dL)
+3) Click “Analyze Risk.”
+4) View animated cards showing each model’s prediction: “Diabetic” or “Not Diabetic.”
 
-### **Step 1:** Open the Web Interface
-Go to the browser in which the link is opened and enter the required health details:
-- **Age**
-- **Smoking History** (`Never`, `No Info`, `Former Smoker`, `Current Smoker`)
-- **Hypertension** (`Yes` or `No`)
-- **Heart Disease** (`Yes` or `No`)
-- **BMI** (Body Mass Index)
-- **HbA1c Level** (Blood Sugar Indicator)
-- **Glucose Level** (mg/dL)
+The UI (`templates/index.html`) uses Tailwind CDN and a particle background canvas for a clean, modern feel. A legacy stylesheet also exists in `static/styles.css`.
 
-### **Step 2:** Click "Predict"
-The app will analyze the data using **multiple machine learning models** and display the predictions.
 
-### **Step 3:** View Results
-Each model’s prediction (`Diabetic` or `Not Diabetic`) will be listed in the results section.
+## Usage (API)
+Endpoint: `POST /predict`
+- Content-Type: `multipart/form-data` (as sent by HTML forms) or form-encoded
+- Required fields (all numeric):
+  - `age`
+  - `smoking_history` (0: Never, 1: No Info, 2: Former, 3: Current)
+  - `hypertension` (0 or 1)
+  - `heart_disease` (0 or 1)
+  - `bmi`
+  - `hba1c_level`
+  - `glucose_level`
 
----
-
-## 🛠️ Troubleshooting
-
-🔹 **Flask not starting?**  
-Ensure dependencies are installed correctly:
+Example request (curl):
 ```bash
-pip install -r requirements.txt
+curl -X POST http://127.0.0.1:5000/predict \
+  -F age=55 \
+  -F smoking_history=2 \
+  -F hypertension=0 \
+  -F heart_disease=0 \
+  -F bmi=27.3 \
+  -F hba1c_level=6.2 \
+  -F glucose_level=140
 ```
 
-🔹 **Ngrok not working?**  
-Verify Ngrok installation by running:
-```bash
-ngrok --version
+Example response:
+```json
+{
+  "Decision Tree": "Not Diabetic",
+  "KNN": "Diabetic",
+  "Naive Bayes": "Not Diabetic",
+  "Random Forest": "Not Diabetic",
+  "Logistic Regression": "Diabetic",
+  "SVM": "Not Diabetic"
+}
 ```
-Set up your **authtoken** if needed:
-```bash
-ngrok config add-authtoken YOUR_AUTH_TOKEN
-```
 
-🔹 **Model file missing?**  
-Make sure `.sav` model files exist in the `models/` directory.
+Error responses are informative (missing field, invalid value, incorrect feature count, no models loaded).
 
----
 
-## 🏆 Credits
-- **Machine Learning Models**: Developed using `scikit-learn`
-- **UI Design**: Dark-mode **modern aesthetics**
-- **Backend**: Flask-based **efficient prediction system**
+## Implementation Notes
+- Models are loaded at startup via `load_models()` and kept in memory.
+- Missing model files are warned and skipped; the API still responds with available models.
+- Input is validated and converted to a NumPy array of shape `(1, 7)`.
+- Inference maps class `1` → “Diabetic”, class `0` → “Not Diabetic.”
 
----
 
-## 📜 License
-This project is **open-source** under the MIT License. Feel free to contribute and improve!
+## Troubleshooting
+- Flask not starting
+  - Ensure dependencies are installed: `pip install -r requirements.txt`
+- No models available for prediction
+  - Verify `.sav` files exist in `models/` (names listed above)
+- 400 errors about fields/values
+  - Confirm all 7 numeric fields are provided and parseable as floats
+- Exposing publicly
+  - Install/configure ngrok: `ngrok --version`, `ngrok config add-authtoken <TOKEN>`
 
----
 
-🚀 **Built for accurate diabetes risk assessment using machine learning!**  
-Contributions & feedback are welcome! 🤖🔥
+## Acknowledgements
+- Built with Flask and scikit-learn
+- UI uses Tailwind CSS and Google Fonts (Inter)
 
-![VIT Bhopal](https://img.shields.io/badge/VIT-Bhopal-blue)
-![CSS](https://img.shields.io/badge/CSS-Styles-orange)
-![HTML](https://img.shields.io/badge/HTML-Markup-red)
-![Python](https://img.shields.io/badge/Python-Programming-blue)
-![ML](https://img.shields.io/badge/Machine%20Learning-AI-brightgreen)
-![Diabetes](https://img.shields.io/badge/Diabetes-Prediction-purple)
-![Ngrok](https://img.shields.io/badge/Ngrok-Tunneling-black)
-![MIT License](https://img.shields.io/badge/License-MIT-green)
+
+## License
+MIT License. See `LICENSE` for details.
 
 
