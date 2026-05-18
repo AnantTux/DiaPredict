@@ -1,4 +1,4 @@
-# MediSense — Diabetes Risk Prediction (Flask)
+# DiaPredict — Diabetes Risk Prediction (Flask)
 
 MediSense is a Flask-based web application for assessing diabetes risk using multiple machine learning models. It provides a modern, responsive UI and a simple JSON API for programmatic access. Models are pre-trained and loaded dynamically from the `models/` directory.
 
