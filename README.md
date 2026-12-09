@@ -1,10 +1,10 @@
-# DiaPredict — Diabetes Risk Prediction (Flask)
+# DiaPredict (MediSense) — Diabetes Risk Prediction
 
-MediSense is a Flask-based web application for assessing diabetes risk using multiple machine learning models. It provides a modern, responsive UI and a simple JSON API for programmatic access. Models are pre-trained and loaded dynamically from the `models/` directory.
+DiaPredict is a Flask-based web application for assessing diabetes risk using multiple machine learning models. It provides a responsive UI and a JSON API endpoint for programmatic access. Pre-trained models are loaded dynamically from the `models/` directory.
 
 
 ## Features
-- Multiple ML models: Decision Tree, KNN, Naive Bayes, Random Forest, Logistic Regression, SVM
+- Multiple ML models: Decision Tree, KNN, Naive Bayes, Random Forest, SVM (plus optional Logistic Regression support when its `.sav` file is present)
 - Dynamic model loading: only available `.sav` files are loaded at runtime
 - Modern UI: Tailwind-styled, dark theme with animated results and particle background
 - Fast, server-side predictions with input validation and clear errors
@@ -13,15 +13,15 @@ MediSense is a Flask-based web application for assessing diabetes risk using mul
 
 ## Project Structure
 ```text
-DiaPredict-main/
+DiaPredict/
 ├─ app.py
 ├─ models/
 │  ├─ diabetes_decision_tree_model.sav
 │  ├─ diabetes_knn_model.sav
 │  ├─ diabetes_naive_bayes_model.sav
 │  ├─ diabetes_rf_model.sav
-│  ├─ diabetes_logistic_regression_model.sav
 │  └─ diabetes_svm_model.sav
+├─ model Scrpits/
 ├─ templates/
 │  └─ index.html
 ├─ static/
@@ -48,7 +48,7 @@ pip install -r requirements.txt
 ## Setup
 1) Clone repository
 ```bash
-git clone https://github.com/AnantTux/DiaPredict.git
+git clone https://github.com/anant-unbound/DiaPredict.git
 cd DiaPredict
 ```
 
@@ -115,7 +115,6 @@ Example response:
   "KNN": "Diabetic",
   "Naive Bayes": "Not Diabetic",
   "Random Forest": "Not Diabetic",
-  "Logistic Regression": "Diabetic",
   "SVM": "Not Diabetic"
 }
 ```
